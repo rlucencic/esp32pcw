@@ -61,7 +61,7 @@ static void update_int(void)
         z80_nmi();
     }
     pcw.nmi_line = nmi;
-    bool line = pcw.timer_int || (pcw.fdc_to_cpu && pcw.fdc_mode == 3);
+    bool line = pcw.timer_int || (pcw.fdc_to_cpu && pcw.fdc_mode == 3) || (pcw.daisy && daisy_int());
     z80.int_line = (z80.int_line & Z80_NMI_PENDING) | line;
 }
 
@@ -149,8 +149,14 @@ static uint8_t PCW_HOT io_read(uint16_t port, int at)
     case 0xF8:
         return system_in(at);
     case 0xFC:
+        if (pcw.daisy) {
+            return daisy_in(port);
+        }
         return PRINTER_OK;
     case 0xFD:
+        if (pcw.daisy) {
+            return daisy_in(port);
+        }
         return PRINTER_STATUS;
     default:
         return 0xFF;
@@ -219,7 +225,13 @@ static void PCW_HOT io_out(uint16_t port, uint8_t v, int at)
     case 0xF8:
         system_out(v, at);
         break;
-    default:                    /* the printer (FCh, FDh), the rest */
+    case 0xFC: case 0xFD:
+        if (pcw.daisy) {
+            daisy_out(port, v);
+            update_int();
+        }
+        break;                  /* the dot-matrix printer: nowhere */
+    default:
         break;
     }
 }
@@ -230,8 +242,9 @@ static void PCW_HOT io_out(uint16_t port, uint8_t v, int at)
  * at 0000h-FFFFh, the drive motors on, track 0's first sector (C0 H0 R1,
  * 512 bytes) of the disk in A: at F000h, run from F010h (after the disc's
  * 16-byte format record) with the stack at FFF0h, under the keyboard. A
- * dot-matrix PCW boots a sector whose bytes add up to FFh (mod 256); with
- * no such disk it waits, as the real one does (it beeps after ~100 s).
+ * dot-matrix PCW boots a sector whose bytes add up to FFh (mod 256), the
+ * 9512 (its own boot program, for the daisy wheel) one adding up to 01h;
+ * with no such disk it waits, as the real one does (it beeps after ~100 s).
  */
 static bool boot(void)
 {
@@ -243,11 +256,12 @@ static bool boot(void)
     for (size_t i = 0; i < sizeof(sector); i++) {
         sum += sector[i];
     }
-    if (sum != 0xFF) {
-        static bool told;
-        if (!told) {
-            PCW_LOG("the disk in A: is no boot disk for this PCW (its boot sector adds up to %02X)", sum);
-            told = true;
+    if (sum != pcw.boot_sum) {
+        static uint8_t told;
+        if (told != sum + 1) {
+            PCW_LOG("the disk in A: is no boot disk for this PCW (its boot sector adds up to %02X, not %02X)", sum,
+                    pcw.boot_sum);
+            told = sum + 1;
         }
         return false;
     }
@@ -287,6 +301,7 @@ void pcw_reset(void)
     pcw.beep = false;
     sound_beep(false, pcw.frame_t0);
     video_reset();
+    daisy_reset();
     upd765_motor(false);
     upd765_reset();
     input_reset();
@@ -335,10 +350,27 @@ bool pcw_init(const pcw_config_t *config)
     memset(config->ram, 0, config->ram_size);
     static const z80_bus_t bus = { .in = io_in, .out = io_out, .int_ack = int_ack };
     z80_set_bus(&bus);
-    /* B: is the 8512's 80-track, two-sided drive (CP/M's XBIOS takes it so
-     * on the 8256 too); A: the 40-track, single-sided one
+    pcw_model_t m = config->model;
+    bool nines = m == PCW_MODEL_9256 || m == PCW_MODEL_9512;
+    pcw.daisy = m == PCW_MODEL_9512;
+    pcw.white = nines;
+    pcw.boot_sum = pcw.daisy ? 0x01 : 0xFF;
+    /* The drives: on the 8256 and 8512 A: is a 3" 40-track, single-sided
+     * one, B: the 8512's 80-track, two-sided CF2DD (CP/M's XBIOS takes it
+     * so on the 8256 too); on the 9512 both are 80-track, two-sided 3"
+     * ones, on the 9256 3.5" ones (their track 0 signal only while the
+     * motor turns) with the later unit decoding. Ready only while the
+     * motor turns (on every PCW).
      */
-    static const upd765_wiring_t wiring = { .irq = fdc_irq, .exec_int = true, .wide_drives = 0x02 };
+    static upd765_wiring_t wiring;
+    wiring = (upd765_wiring_t){
+        .irq = fdc_irq,
+        .exec_int = true,
+        .wide_drives = nines ? 0x03 : 0x02,
+        .ready_motor = true,
+        .motor_track0 = m == PCW_MODEL_9256 ? 0x03 : 0,
+        .pcw_units = m == PCW_MODEL_9256,
+    };
     upd765_wire(&wiring);
     upd765_set_creator("esp32pcw");
     sound_init();
@@ -393,6 +425,12 @@ void pcw_get_status(pcw_status_t *s)
     s->fdc_mode = pcw.fdc_mode;
     s->beep = pcw.beep;
     s->nmis = pcw.nmis;
+    s->daisy = pcw.daisy;
+    s->daisy_commands = s->daisy_chars = 0;
+    s->daisy_ints = false;
+    if (pcw.daisy) {
+        daisy_status(s);
+    }
 }
 
 pcw_model_t pcw_model(void)

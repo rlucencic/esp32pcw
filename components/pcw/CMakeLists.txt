@@ -1,9 +1,10 @@
-# Amstrad PCW 8256/8512 (platform independent; host build in host/)
+# Amstrad PCW 8256, 8512, 9256, 9512 (platform independent; host build in host/)
 idf_component_register(SRCS "pcw.c"
                             "video.c"
                             "sound.c"
                             "input.c"
                             "disk.c"
+                            "daisy.c"
                        INCLUDE_DIRS "include"
                        PRIV_INCLUDE_DIRS "."
                        REQUIRES z80 upd765

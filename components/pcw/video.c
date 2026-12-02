@@ -15,8 +15,9 @@
 
 #define RGB565(r, g, b)     ((uint16_t)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
 
-/* The 8256's green screen */
-#define INK         RGB565(0x40, 0xFF, 0x40)
+/* The 8000s' green screen, the 9000s' white one */
+#define GREEN       RGB565(0x40, 0xFF, 0x40)
+#define WHITE       RGB565(0xE8, 0xEC, 0xF0)
 #define PAPER       RGB565(0x00, 0x00, 0x00)
 
 #define VIDEO_MASK  0x1FFFF             /* the first 128 KB */
@@ -53,7 +54,8 @@ void pcw_render_line_rgb565(int y, uint16_t *dst)
         return;
     }
     bool inverse = pcw.video & 0x80;
-    uint16_t colour[2] = { inverse ? INK : PAPER, inverse ? PAPER : INK };
+    uint16_t ink = pcw.white ? WHITE : GREEN;
+    uint16_t colour[2] = { inverse ? ink : PAPER, inverse ? PAPER : ink };
     const uint8_t *ram = pcw.cfg.ram;
     uint32_t a = line_address(y);
     for (int i = 0; i < PCW_SCREEN_WIDTH / 8; i++, a += 8) {

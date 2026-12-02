@@ -37,5 +37,5 @@ void settings_save(void)
 
 uint16_t settings_ram_kb(void)
 {
-    return settings.model == PCW_MODEL_8512 ? 512 : 256;
+    return pcw_model_ram_kb(settings.model);
 }

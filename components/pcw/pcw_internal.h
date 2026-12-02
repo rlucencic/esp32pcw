@@ -37,6 +37,11 @@ typedef struct {
     pcw_config_t cfg;
     uint32_t block_mask;        /* blocks - 1 */
 
+    /* The model's */
+    bool daisy;                 /* the 9512's daisy-wheel printer controller */
+    bool white;                 /* the 9000s' white screen */
+    uint8_t boot_sum;           /* a boot sector's bytes add up to this */
+
     /* Memory map */
     uint8_t page[4];            /* ports F0-F3 */
     uint8_t lock;               /* port F4 */
@@ -82,6 +87,14 @@ static inline uint8_t *pcw_block(unsigned n)
 {
     return pcw.cfg.ram + (n & pcw.block_mask) * PCW_BLOCK_SIZE;
 }
+
+/* ---- daisy.c: the 9512's daisy-wheel printer controller ---- */
+
+void daisy_reset(void);
+uint8_t daisy_in(uint16_t port);        /* 00FCh, 01FCh, 00FDh */
+void daisy_out(uint16_t port, uint8_t v);
+bool daisy_int(void);                   /* its interrupt line */
+void daisy_status(pcw_status_t *s);
 
 /* ---- video.c ---- */
 

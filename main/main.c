@@ -1,6 +1,6 @@
 /*
- * Amstrad PCW 8256 and 8512 on the Makerfabs MaTouch ESP32-S3 7" and the
- * M5Stack Tab5.
+ * Amstrad PCW 8256, 8512, 9256 and 9512 on the Makerfabs MaTouch ESP32-S3
+ * 7" and the M5Stack Tab5.
  *
  * The board side (tasks, LCD, touch, WiFi, Bluetooth, setup screen, web
  * page, console) is the shared runtime in ../esp32emu; this file plugs the
@@ -21,8 +21,8 @@
 
 static const char *TAG = "main";
 
-static const char *const model_names[] = { "8256", "8512", "" };
-static const char *const model_full[] = { "Amstrad PCW8256", "Amstrad PCW8512" };
+static const char *const model_names[] = { "8256", "8512", "9256", "9512", "" };
+static const char *const model_full[] = { "Amstrad PCW8256", "Amstrad PCW8512", "Amstrad PCW9256", "Amstrad PCW9512" };
 
 static pcw_config_t s_cfg;
 
@@ -212,6 +212,7 @@ static const char *const extensions[] = { ".dsk", NULL };
 static const char *const drive_names[] = { "A:", "B:" };
 static const disks_size_t sizes[] = {
     { 184320, "180 KB (CF2)" },
+    { 737280, "720 KB (CF2DD, 3.5\")" },
 };
 
 static bool has_ext(const char *name, const char *ext)
@@ -298,9 +299,18 @@ static void status(emu_json_t *j, int section)
         emu_json_row(j, "Memory", text);
 
         unsigned roller = ((s.roller >> 5) << 14) | ((s.roller & 0x1F) << 9);
-        snprintf(text, sizeof(text), "720 × 256, %s; Roller-RAM at %05Xh, first line %u%s",
-                 !s.video_on || !(s.video & 0x40) ? "blank" : (s.video & 0x80) ? "inverse" : "green on black",
-                 roller, s.origin, s.video_on ? "" : "; the video controller off");
+        pcw_model_t m = pcw_model();
+        const char *ink = m == PCW_MODEL_9256 || m == PCW_MODEL_9512 ? "white" : "green";
+        char shown[24];
+        if (!s.video_on || !(s.video & 0x40)) {
+            snprintf(shown, sizeof(shown), "blank");
+        } else if (s.video & 0x80) {
+            snprintf(shown, sizeof(shown), "black on %s", ink);
+        } else {
+            snprintf(shown, sizeof(shown), "%s on black", ink);
+        }
+        snprintf(text, sizeof(text), "720 × 256, %s; Roller-RAM at %05Xh, first line %u%s", shown, roller,
+                 s.origin, s.video_on ? "" : "; the video controller off");
         emu_json_row(j, "Screen", text);
 
         static const char *const fdc[] = { "", "", "the NMI", "the interrupt", "nowhere" };
@@ -310,6 +320,14 @@ static void status(emu_json_t *j, int section)
                  s.fdc_mode <= 4 ? fdc[s.fdc_mode] : "?", ds.motor ? "; motor on" : "", (unsigned long)s.nmis);
         emu_json_row(j, "Disks", text);
         emu_json_row(j, "Sound", s.beep ? "The beeper: on" : "The beeper: off");
+        if (s.daisy) {
+            snprintf(text, sizeof(text), "Daisy wheel: ready, idle; %lu commands, %lu characters (printed nowhere); "
+                     "its interrupts %s", (unsigned long)s.daisy_commands, (unsigned long)s.daisy_chars,
+                     s.daisy_ints ? "on" : "off");
+        } else {
+            snprintf(text, sizeof(text), "Dot matrix: ready, paper in (printed nowhere)");
+        }
+        emu_json_row(j, "Printer", text);
         emu_json_row(j, "Keyboard", "By position; Esc EXIT, ` STOP, Ctrl ALT, Alt EXTRA, F1-F8 f1-f8, "
                      "Ins CUT, Home COPY, PgUp PASTE, End CAN, F9 PTR, F11 [+], F12 [-]");
         return;
@@ -338,7 +356,7 @@ static void console_info(char *buf, size_t len)
 /*   k <n>              tap PCW key number n (byte * 8 + bit of the keyboard map, e.g. 18 RETURN)
  *   K <n> <0|1>        key n down (1) or up (0)
  *   T <text>           type text (\n is RETURN)
- *   R <model>          restart as model 0 8256, 1 8512
+ *   R <model>          restart as model 0 8256, 1 8512, 2 9256, 3 9512
  */
 static bool console_command(const char *line)
 {

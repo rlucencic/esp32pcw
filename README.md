@@ -1,8 +1,8 @@
 <h1 align="center">esp32pcw</h1>
 
 <p align="center">
-  <b>An Amstrad PCW 8256 or 8512 on a 7-inch ESP32-S3 touch-screen board or an M5Stack Tab5.</b><br>
-  CP/M Plus and Mallard BASIC from the original disks, the 720×256 green screen, two 3" drives, a Bluetooth keyboard. No ROMs needed: like the real machine, it boots from disk.
+  <b>An Amstrad PCW 8256, 8512, 9256 or 9512 on a 7-inch ESP32-S3 touch-screen board or an M5Stack Tab5.</b><br>
+  LocoScript, CP/M Plus and Mallard BASIC from the original disks, the 720×256 green or white screen, 3" and 3.5" drives, the 9512's daisy-wheel controller, a Bluetooth keyboard. No ROMs needed: like the real machine, it boots from disk.
 </p>
 
 <p align="center">
@@ -15,19 +15,23 @@
 </p>
 
 <p align="center">
-  <b>Work in progress:</b> started in December 2026. CP/M Plus runs on the MaTouch; LocoScript,
-  games and the Tab5 haven't been tried yet.
+  <b>Work in progress:</b> started in December 2026. CP/M Plus starts on all four models, LocoScript
+  on the 8256 and the 9256; editing in LocoScript, games and the Tab5 haven't been tried yet.
 </p>
 
 <p align="center">
   <img alt="CP/M Plus v1.4 on a PCW8512: the banner with 61K TPA, 2 disc drives and a 368K drive M:, and DIR of the start-of-day disk" src="docs/images/cpm-plus.png" width="49%">
   <img alt="Mallard-80 BASIC 1.29 started from CP/M, running a FOR loop that prints squares and square roots" src="docs/images/mallard-basic.png" width="49%">
   <br>
-  <img alt="The setup screen on the MaTouch: Model 8256 or 8512, the sound, and the WiFi, Bluetooth, Disks and Start buttons" src="docs/images/matouch-setup.png" width="60%">
+  <img alt="LocoScript's Disc management screen on a PCW9256, white on black: the drives A:, B: and M: and the groups of documents" src="docs/images/locoscript-9256.png" width="49%">
+  <img alt="CP/M Plus on a PCW9512: PIP copying the utilities to drive M:, then DIR of the 720 KB system disk" src="docs/images/cpm-9512.png" width="49%">
   <br>
-  <sub>CP/M Plus 1.4 on a PCW8512 from its start-of-day disk, Mallard BASIC from the same disk,
-  and the setup screen. Screenshots from the MaTouch; every line of the PCW's 720×256 picture is
-  shown twice, as its pixels are twice as high as wide.</sub>
+  <img alt="The setup screen on the MaTouch: Model 8256, 8512, 9256 or 9512, the sound, and the WiFi, Bluetooth, Disks and Start buttons" src="docs/images/matouch-setup-models.png" width="60%">
+  <br>
+  <sub>CP/M Plus 1.4 on a PCW8512 from its start-of-day disk and Mallard BASIC from the same disk;
+  LocoScript on a PCW9256 from its 3.5" system disk and CP/M Plus on a PCW9512 (its own boot
+  program, the daisy-wheel controller answering); the setup screen. Screenshots from the MaTouch;
+  every line of the PCW's 720×256 picture is shown twice, as its pixels are twice as high as wide.</sub>
 </p>
 
 esp32pcw turns the Makerfabs MaTouch ESP32-S3 Parallel TFT with Touch 7", or
@@ -61,8 +65,14 @@ only) and [esp32ami](https://github.com/rlucencic/esp32ami) (Amiga 500,
 ## Features
 
 **The machine**
-- **Two models**, chosen on the setup screen: the PCW8256 (256 KB) and the
-  PCW8512 (512 KB, CP/M's drive M: 368K)
+- **Four models**, chosen on the setup screen:
+  - the PCW8256 (256 KB) and the PCW8512 (512 KB), green screens, A: a 3" CF2
+    (180 KB), B: the 8512's 80-track, two-sided CF2DD (720 KB), the dot-matrix
+    printer
+  - the PCW9256 (256 KB, white), 3.5" 720 KB drives with the later floppy
+    wiring, the dot-matrix printer
+  - the PCW9512 (512 KB, white), 3" 720 KB drives, its own boot program, the
+    daisy-wheel printer controller
 - No ROMs: the PCW's boot program (load track 0's first sector of the disk in
   A: and run it) is done by the emulator, and everything else comes on disk
 - Z80A at 4 MHz in T-states (the shared core, which passes zexall), RAM in
@@ -71,19 +81,21 @@ only) and [esp32ami](https://github.com/rlucencic/esp32ami) (Amiga 500,
   128 KB, scrolling, inverse video, blanking
 - The 300 Hz timer interrupt, the flyback, the floppy controller's interrupt
   and NMI (CP/M moves each sector in an NMI)
-- The uPD765A with two drives: A: a 3" CF2 (180 KB), B: the 8512's 80-track,
-  two-sided CF2DD (CP/M double-steps a 180 KB disk there); `.dsk` and
-  extended `.dsk` images, written back to the card
+- The uPD765A with two drives as each model has them (CP/M double-steps a
+  180 KB disk in an 80-track drive; the drives ready only while their motors
+  turn, which LocoScript's model probe looks for); `.dsk` and extended `.dsk`
+  images, written back to the card
 - The keyboard as the PCW sees it (16 bytes in memory block 3, the keyboard
-  joysticks included), the beeper, a printer controller that accepts
-  everything
+  joysticks included), the beeper, the printer controllers (the dot-matrix
+  one, the 9512's daisy-wheel one with its interrupts) with a printer that
+  takes everything and prints nothing
 
 **Around it**
 - A Bluetooth keyboard, mapped by position, with the PCW's own keys on the
   PC's: Esc EXIT, Ctrl ALT, Alt EXTRA, F1-F8 f1-f8, Insert/Home/Page Up
   CUT/COPY/PASTE, End CAN, F11/F12 [+]/[-]; the Tab5 Keyboard on the Tab5
 - Disks on the microSD card (`pcw/`), chosen on the setup screen or the web
-  page; uploads, downloads and blank 180 KB disks from the web page, which
+  page; uploads, downloads and blank 180 KB and 720 KB disks from the web page, which
   also shows each disk's free space as CP/M counts it
 - A web page with the machine's state (its memory map, the screen's
   registers, the floppy controller), a console over USB, a debugger for the

@@ -1,7 +1,7 @@
 /*
  * Desktop build of the PCW core, for testing without the board:
  *
- *   pcw_host <8256|8512> [frames] [out.ppm]
+ *   pcw_host <8256|8512|9256|9512> [frames] [out.ppm]
  *
  * No ROMs: it boots from the disk in A:.
  *
@@ -21,7 +21,7 @@
  *   PCW_PCHIST=<from>:<to>  the 40 PCs run most in those frames
  *   PCW_IO                  print the port accesses (not the status polls, not
  *                           the FDC's data bytes)
- *   PCW_NEWDISK=<path>      make a blank 180 KB disk first
+ *   PCW_NEWDISK=<path>      make a blank 180 KB disk first (PCW_NEWDISK720: 720 KB)
  *   PCW_WAV=<file>          record the sound (stereo WAV)
  *   PCW_QUIET               no summary
  *   PCW_DEBUG=<port>        serve the debugger (esp32emu's docs/debugger.md) on
@@ -210,17 +210,23 @@ static void run_script(uint32_t frame)
 int main(int argc, char **argv)
 {
     if (argc < 2) {
-        fprintf(stderr, "usage: %s <8256|8512> [frames] [out.ppm]\n", argv[0]);
+        fprintf(stderr, "usage: %s <8256|8512|9256|9512> [frames] [out.ppm]\n", argv[0]);
         return 1;
     }
-    int model = strcmp(argv[1], "8512") == 0 ? PCW_MODEL_8512 : strcmp(argv[1], "8256") == 0 ? PCW_MODEL_8256 : -1;
+    static const char *const names[] = { "8256", "8512", "9256", "9512" };
+    int model = -1;
+    for (int i = 0; i < PCW_MODEL_COUNT; i++) {
+        if (strcmp(argv[1], names[i]) == 0) {
+            model = i;
+        }
+    }
     if (model < 0) {
         fprintf(stderr, "unknown model %s\n", argv[1]);
         return 1;
     }
     int frames = argc > 2 ? atoi(argv[2]) : 500;
     const char *out = argc > 3 ? argv[3] : NULL;
-    uint32_t ram = model == PCW_MODEL_8512 ? 512 * 1024 : 256 * 1024;
+    uint32_t ram = pcw_model_ram_kb(model) * 1024;
     pcw_config_t cfg = { .model = model, .ram = malloc(ram), .ram_size = ram };
     FILE *wav = getenv("PCW_WAV") ? fopen(getenv("PCW_WAV"), "wb") : NULL;
     if (wav) {
@@ -230,6 +236,10 @@ int main(int argc, char **argv)
     if (!pcw_init(&cfg)) {
         fprintf(stderr, "pcw_init failed\n");
         return 1;
+    }
+    const char *big = getenv("PCW_NEWDISK720");
+    if (big && !pcw_disk_create(big, 737280)) {
+        fprintf(stderr, "can't make %s\n", big);
     }
     if (getenv("PCW_NEWDISK") && !pcw_disk_create(getenv("PCW_NEWDISK"), 184320)) {
         fprintf(stderr, "can't make %s\n", getenv("PCW_NEWDISK"));

@@ -147,11 +147,11 @@ bool pcw_disk_create(const char *path, uint32_t bytes)
     if (sum == 0xFF) {
         first[15] = 1;
     }
-    if (!big) {
+    if (bytes == 184320) {
         return upd765_disk_create(path, 40, 9, 1, first);
     }
-    /* upd765_disk_create() makes single-sided disks: the 720 KB format
-     * comes from the PCW's own formatter (DISCKIT) on a blank 180 KB one
-     */
+    if (big) {
+        return upd765_disk_create_sides(path, 80, 2, 9, 1, first);
+    }
     return false;
 }

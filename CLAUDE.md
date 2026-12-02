@@ -1,8 +1,9 @@
-# esp32pcw: Amstrad PCW 8256 and 8512 on the MaTouch ESP32-S3 7" and the M5Stack Tab5
+# esp32pcw: Amstrad PCW 8256, 8512, 9256 and 9512 on the MaTouch ESP32-S3 7" and the M5Stack Tab5
 
-An Amstrad PCW (a Z80A at 4 MHz, 256 or 512 KB, the 720 x 256 green
-screen, the uPD765A with 3" drives, the beeper, the keyboard as a memory
-map) on both boards. Set up 2026-12-02 (the user's call: the PCW apart
+An Amstrad PCW (a Z80A at 4 MHz, 256 or 512 KB, the 720 x 256 green or
+white screen, the uPD765A with 3" or 3.5" drives, the beeper, the
+keyboard as a memory map, the dot-matrix or daisy-wheel printer's
+controller) on both boards; the 9256 and 9512 since 2026-12-02 too. Set up 2026-12-02 (the user's call: the PCW apart
 from esp32cpc, as it shares no hardware with the CPC beyond the Z80 and
 the uPD765, both esp32emu's; and the Z80 counts T-states here, CPC
 microseconds there, a build-time choice). **What's next: `TODO.md`**;
@@ -25,8 +26,10 @@ program, which loads track 0's first sector of the disk in A: to F000h
 and runs it from F010h. `pcw.c`'s `boot()` does that job itself (blocks
 0-3 at 0000h-FFFFh, the motors on, SP FFF0h), so nothing of Amstrad's is
 needed: the software comes on disks. A dot-matrix PCW boots a sector
-whose bytes add up to FFh; with no such disk in A: the machine waits
-(the screen black), as the real one does. There is no `roms/` folder.
+whose bytes add up to FFh, the 9512 (its own boot program) one adding up
+to 01h (the Gotek collection's 9512 boot disks all do); with no such
+disk in A: the machine waits (the screen black), as the real one does.
+There is no `roms/` folder.
 
 ## Build, flash, debug
 
@@ -49,9 +52,10 @@ idf.py -B build-tab5 -DIDF_TARGET=esp32p4 -DSDKCONFIG=$PWD/build-tab5/sdkconfig 
 - Disks: `.dsk` (CPCEMU DSK and extended DSK) in the SD card's `pcw/`
   folder. Upload with `curl -T disk.dsk http://pcw.local/disks/`, insert
   with `curl -X PUT --data "disk.dsk" http://pcw.local/api/drive/1` (2:
-  B:). Blank disks: 180 KB (the PCW's CF2 format, its format record in
-  sector 1).
-- NVS namespace `pcw` (`model`: 0 8256, 1 8512), the drives `pcwdisks`.
+  B:). Blank disks: 180 KB (the PCW's CF2 format) and 720 KB (80 tracks,
+  two sides alternating), their format record in sector 1.
+- NVS namespace `pcw` (`model`: 0 8256, 1 8512, 2 9256, 3 9512), the
+  drives `pcwdisks`.
 - `../esp32emu/tools/emu_console.py PORT log N | lcd F.png | send "cmd"`
   with the IDF venv's Python (`-I`). On the MaTouch opening the UART
   resets the board: keep the commands and the screenshot in one session.
@@ -60,8 +64,8 @@ idf.py -B build-tab5 -DIDF_TARGET=esp32p4 -DSDKCONFIG=$PWD/build-tab5/sdkconfig 
 Console commands: the shared ones (`emu/console.h`) and the PCW's
 (`main/main.c`): `k <n>` tap PCW key number n (the keyboard map's byte *
 8 + bit: 18 RETURN, 47 Space, 8 EXIT), `K <n> 0|1`, `T <text>` (typed,
-`\n` for RETURN), `R <model>` (0 8256, 1 8512). Setup screen: Start
-`t 850 532` on the MaTouch (the shared setup screen's).
+`\n` for RETURN), `R <model>` (0 8256, 1 8512, 2 9256, 3 9512). Setup
+screen: Start `t 850 532` on the MaTouch (the shared setup screen's).
 
 Input: keys by position (`main.c`): Esc EXIT, ` STOP, Ctrl ALT (CP/M's
 control key), Alt and the Windows keys EXTRA, Caps Lock SHIFT LOCK, F1-F8
@@ -82,6 +86,7 @@ cursor block where JOYCE puts it. No mouse yet.
 | `components/pcw/sound.c` | The beeper |
 | `components/pcw/input.c` | The key queue, typing, the keyboard's 16 bytes |
 | `components/pcw/disk.c` | Inserts, flushes, blank disks, CP/M's free space from the format record |
+| `components/pcw/daisy.c` | The 9512's daisy-wheel printer controller |
 | `components/pcw/host/` | Host build (see Testing) |
 
 ## The core (`components/pcw`)
@@ -111,12 +116,25 @@ cursor block where JOYCE puts it. No mouse yet.
 - **Floppies**: esp32emu's uPD765 wired the PCW's way: `exec_int` (INT
   through a transfer: the XBIOS sets F8 2 before READ/WRITE's last byte
   and moves the whole sector in the NMI that follows, polling the status
-  register), `upd765_tc()` on F8 5, B: a `wide_drives` one (the 8512's
-  80-track, two-sided 3" CF2DD: CP/M double-steps a 180 KB disk there).
-  F8 9/10 the motors. Commands for drives 2 and 3 go to 0 and 1.
-- **Printer**: the controller (FCh, FDh) answers "no error" and a printer
-  that has finished, has paper and its head at the margin; what CP/M
-  sends it is dropped.
+  register), `upd765_tc()` on F8 5, `ready_motor` (a drive ready only
+  while the motors turn: LocoScript's model probe waits for "not ready"
+  after stopping them). F8 9/10 the motors. By model (`pcw_init()`):
+  - 8256, 8512: A: 3" 40-track single-sided, B: the 8512's 80-track
+    two-sided CF2DD (`wide_drives`: CP/M double-steps a 180 KB disk
+    there; on the 8256 too, an added drive); units 2 and 3 are drives 0
+    and 1.
+  - 9512: both drives 80-track two-sided 3", the same unit decoding.
+  - 9256: both 3.5" 80-track two-sided, their track 0 signal only while
+    the motor turns (`motor_track0`: the 3" or 3.5" probe), the later
+    decoding (`pcw_units`: unit 2 is drive 1, always ready, unit 3 both).
+- **Printer**: the dot-matrix controller (FCh, FDh) answers "no error"
+  and a printer that has finished, has paper and its head at the margin;
+  the 9512's daisy-wheel one (`daisy.c`, John Elliott's 6.2-6.3: 16-bit
+  ports 01FCh/00FCh/00FDh, two-byte commands, 12h initialising, the
+  parallel port's status 11h, its interrupts through INT, cleared by
+  command 09h) a ready, idle printer with ribbon and paper. What either
+  is sent is dropped.
+- **Screen colour**: green on the 8000s, white on the 9000s.
 - **Keyboard**: 3FF0h-3FFFh of block 3, written every frame: the keys
   (bytes 0-10), the cursor keys as a joystick and the Shift Lock light
   (13), the letter keys' joysticks (14, 15), 15's bit 6 toggling.
@@ -145,7 +163,8 @@ cursor block where JOYCE puts it. No mouse yet.
   track 1 of a 180 KB disk there. A 180 KB disk in B: reads, but CP/M
   makes it read-only ("MAKE FILE NONRECOVERABLE" from PIP), as I
   understand the real XBIOS does (an 80-track head writes narrow tracks):
-  to be confirmed with a 720 KB disk (TODO).
+  720 KB disks there take writes (PIP onto a blank one, on the 8512,
+  9256 and 9512 alike).
 - **The UK keyboard's characters**, each key pressed at CP/M's prompt:
   key 22 is 1/2 and @, key 28 the section sign and <, key 19 # and >,
   shift-6 is ', shift-3 £; `\ ^ | ~` and the backquote have no key of
@@ -154,9 +173,10 @@ cursor block where JOYCE puts it. No mouse yet.
 ## Testing
 
 - **Host build**: `make -C components/pcw/host`, then `build/pcw_host
-  <8256|8512> [frames] [out.ppm]` (the PPM 720 x 512), boots from
-  `PCW_DISKA` (use copies: they get written). Environment: `PCW_DISKB`,
-  `PCW_NEWDISK=<path>` (a blank 180 KB disk first), `PCW_SCRIPT=<file>`
+  <8256|8512|9256|9512> [frames] [out.ppm]` (the PPM 720 x 512), boots
+  from `PCW_DISKA` (use copies: they get written). Environment:
+  `PCW_DISKB`, `PCW_NEWDISK=<path>` (a blank 180 KB disk first;
+  `PCW_NEWDISK720` a 720 KB one), `PCW_SCRIPT=<file>`
   (lines `<frame> type <text>` with `\n`, `key <n> 0|1`, `shot <ppm>`,
   `insert <d> <path>`, `eject <d>`, `peek <hex>`, `reset`),
   `PCW_STATUS=<n>`, `PCW_TRACE=<pc>[:<n>[:<frame>]]`, `PCW_IO` (port
@@ -172,15 +192,27 @@ cursor block where JOYCE puts it. No mouse yet.
 - On the MaTouch (2026-12-02): CP/M Plus 1.4 on the 8512 at 50 fps,
   core 1 31-33% at the prompt, `DIR` typed through the console, the
   panel's picture as the host's.
+- The 9000s (2026-12-02, host, then the MaTouch at 50 fps, core 1 31%):
+  the megapack's 9256 system disks (720 KB, 3.5"): disk 1 LocoScript to
+  its Disc management screen ("Printer idle", A: 572k free), disk 2 CP/M
+  Plus (J11CPM3) with its PROFILE.SUB and `DIR`; the Gotek collection's
+  `Boot (9512).dsk` CP/M Plus (J25CPM3) on the 9512, the daisy-wheel
+  controller initialised (96 commands, its interrupts on and cleared),
+  `DIR`, PIP onto its A:. PIP onto a blank 720 KB disk in B: on the
+  8512, 9256 and 9512 (33 sectors written). The megapack's Spanish
+  LocoScript 1.11 on the 8256 to its "Gestión de discos". CP/M Plus 1.4
+  on the 8256 as before.
 
 ## The repository
 
 Public on GitHub (`github.com/rlucencic/esp32pcw`, pushed to `main`,
 since 2026-12-02). Licence: MIT. README images (`docs/images`, from the
 MaTouch, 2026-12-02): `cpm-plus.png` (CP/M Plus 1.4 on the 8512, `DIR`),
-`mallard-basic.png` (Mallard BASIC from the same disk), `matouch-setup.png`
-(the setup screen, its status lines cut out). The siblings' READMEs list
-it.
+`mallard-basic.png` (Mallard BASIC from the same disk),
+`locoscript-9256.png` (LocoScript on the 9256, white), `cpm-9512.png`
+(CP/M Plus on the 9512), `matouch-setup-models.png` (the setup screen
+with the four models, its status lines cut out; `matouch-setup.png` the
+two-model one, no longer shown). The siblings' READMEs list it.
 
 ## Working with the user
 

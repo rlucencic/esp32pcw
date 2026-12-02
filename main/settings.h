@@ -14,5 +14,5 @@ extern settings_t settings;
 void settings_load(void);
 void settings_save(void);
 
-/* The model's RAM in KB: 256 (8256) or 512 (8512) */
+/* The model's RAM in KB: 256 (8256, 9256) or 512 (8512, 9512) */
 uint16_t settings_ram_kb(void);

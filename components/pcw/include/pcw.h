@@ -1,5 +1,5 @@
 /*
- * Amstrad PCW 8256 and 8512.
+ * Amstrad PCW 8256, 8512, 9256 and 9512.
  *
  * A Z80 at 4 MHz (T-states, no wait states), 256 or 512 KB of RAM in 16 KB
  * blocks paged in through ports F0-F3 (the PCW's "extended" paging and the
@@ -7,7 +7,9 @@
  * lines the "Roller-RAM" table points at, the 300 Hz timer interrupt, the
  * uPD765A in non-DMA mode with its interrupt and terminal count on port
  * F8, the beeper, the keyboard as 16 bytes at the top of memory block 3, a
- * printer controller that takes everything and prints nothing.
+ * printer controller that takes everything and prints nothing (the
+ * dot-matrix one, or the 9512's daisy-wheel one). The 9000s: 720 KB drives
+ * in A: (the 9256's 3.5" with the later floppy wiring), a white screen.
  *
  * No ROM: on a PCW the printer controller feeds the Z80 a 256-byte boot
  * program that loads track 0's first sector of the disk in A: to F000h and
@@ -25,10 +27,18 @@
 #include "upd765.h"
 
 typedef enum {
-    PCW_MODEL_8256,             /* 256 KB */
-    PCW_MODEL_8512,             /* 512 KB */
+    PCW_MODEL_8256,             /* 256 KB, A: 3" 180 KB, the dot-matrix printer */
+    PCW_MODEL_8512,             /* 512 KB, B: 3" 720 KB too */
+    PCW_MODEL_9256,             /* 256 KB, 3.5" 720 KB drives, the later floppy wiring, a white screen */
+    PCW_MODEL_9512,             /* 512 KB, 3" 720 KB drives, the daisy-wheel printer, a white screen */
     PCW_MODEL_COUNT
 } pcw_model_t;
+
+/* The model's RAM in KB */
+static inline uint32_t pcw_model_ram_kb(pcw_model_t m)
+{
+    return m == PCW_MODEL_8512 || m == PCW_MODEL_9512 ? 512 : 256;
+}
 
 /* The screen: 720 x 256, each pixel twice as high as wide (the board
  * doubles the lines)
@@ -68,6 +78,11 @@ typedef struct {
     uint8_t fdc_mode;           /* F8 2 NMI, 3 INT, 4 ignored */
     bool beep;
     uint32_t nmis;              /* NMIs given (the FDC's, F8 2) */
+    /* the 9512's daisy-wheel controller */
+    bool daisy;
+    uint32_t daisy_commands;    /* commands taken */
+    uint32_t daisy_chars;       /* characters it was asked to print */
+    bool daisy_ints;            /* its interrupts enabled */
 } pcw_status_t;
 
 /* Set up the machine and cold-reset it. False if something is missing. */
@@ -119,9 +134,9 @@ void pcw_disk_flush(void);
  */
 bool pcw_disk_space(int drive, uint64_t *free_bytes, uint64_t *size);
 
-/* A formatted blank disk: `bytes` 184320, the PCW's 180 KB format (40
- * tracks of 9 sectors, one side, its format record in sector 1); false
- * for any other size (720 KB disks: DISCKIT on the PCW)
+/* A formatted blank disk, its format record in sector 1: `bytes` 184320,
+ * the 180 KB format (40 tracks of 9 sectors, one side), or 737280, 720 KB
+ * (80 tracks, two sides alternating); false for any other size
  */
 bool pcw_disk_create(const char *path, uint32_t bytes);
 
