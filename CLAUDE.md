@@ -207,7 +207,9 @@ cursor block where JOYCE puts it. No mouse yet.
   29% and 21%. One to one (720 x 512) the picture was too small there
   (the user): it fills the panel's height now, 1012 x 720 with the
   presenter's filtered scaling (`main.c`: `BOARD_LCD_V_RES > 600`), the
-  text readable, a little soft. On this PC the Tab5 needs esptool's
+  text readable, a little soft. The user looked at both boards' pictures
+  (2026-12-02): both fine, the Tab5's scaling too. On this PC the Tab5
+  needs esptool's
   watchdog reset after a flash (it stays in download mode). Not checked
   there: its keyboard, a Bluetooth keyboard, the beeper on its speaker.
 

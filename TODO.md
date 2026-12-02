@@ -10,8 +10,7 @@ Why: the 8512, 9256 and 9512 run on both boards (2026-12-02, typed
 through the console), but no one has typed on a real keyboard yet. On
 the Tab5 its keyboard and a Bluetooth one, on the MaTouch a Bluetooth
 one: CP/M's prompt, the special keys in LocoScript (item 2), the beeper
-(CP/M beeps at Ctrl-G: ALT-G) on both speakers. The Tab5's picture
-(1012 x 720, filtered) and the MaTouch's (720 x 512) by eye. Small.
+(CP/M beeps at Ctrl-G: ALT-G) on both speakers. Small.
 
 ## 2. LocoScript
 
