@@ -17,10 +17,13 @@ pcw_t pcw;
  *
  * Ports F0-F3 choose the block at 0000h, 4000h, 8000h, C000h. Bit 7 set:
  * the PCW's own ("extended") paging, the block number in bits 0-6, the
- * same for reads and writes. Bit 7 clear: the CPC-style paging no PCW
- * software uses, reads from the block in bits 4-6 and writes to the one in
- * bits 0-2 (the first 128 KB); a slot F4 locks (bits 4-7 for the four)
- * reads its write block too.
+ * same for reads and writes. Bit 7 clear: the CPC-style paging, reads from
+ * the block in bits 4-6 and writes to the one in bits 0-2 (the first 128
+ * KB); a slot F4 locks (bits 4-7 for the four) reads its write block too.
+ * F4 starts with every slot locked (F1h, as JOYCE has it; the boot program
+ * never writes F4): games that page the CPC way without writing F4 read
+ * their write blocks (Batman and Match Day II's F0 34h, Last Ninja 2's F3
+ * 07h; with no locks they ran into data).
  */
 static void mem_update(void)
 {
@@ -273,7 +276,7 @@ void pcw_reset(void)
     pcw.page[1] = 0x81;
     pcw.page[2] = 0x82;
     pcw.page[3] = 0x83;
-    pcw.lock = 0;
+    pcw.lock = 0xF1;            /* every slot locked (see Memory) */
     pcw.timer_count = 0;
     pcw.timer_int = false;
     pcw.fdc_int = false;
