@@ -16,7 +16,7 @@
 
 <p align="center">
   <b>Work in progress:</b> started in December 2026. CP/M Plus starts on all four models, LocoScript
-  on the 8256 and the 9256; editing in LocoScript, games and the Tab5 haven't been tried yet.
+  on the 8256 and the 9256, on both boards; editing in LocoScript and games haven't been tried yet.
 </p>
 
 <p align="center">
@@ -112,9 +112,10 @@ only) and [esp32ami](https://github.com/rlucencic/esp32ami) (Amiga 500,
 | Input | any BLE keyboard | any BLE keyboard, or the Tab5 Keyboard |
 | Sound | a speaker on the MAX98357A output | the built-in speaker (ES8388) |
 
-The PCW's picture is 720×256; every line is shown twice, 720×512 one to one
-in the middle of the panel, about the shape of a PCW's screen. On the
-MaTouch the PCW runs at full speed with the second core about a third busy.
+The PCW's picture is 720×256, its pixels twice as high as wide. On the
+MaTouch every line is shown twice, 720×512 one to one in the middle of the
+panel; on the Tab5 it fills the panel's height, 1012×720, filtered. Both
+run the PCW at full speed with the second core a fifth to a third busy.
 
 ## Getting started
 

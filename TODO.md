@@ -4,13 +4,14 @@ In order: "what's next" is the first item here. Each says why, how it's
 checked, and roughly how big it is. Done items leave the list (recorded in
 CLAUDE.md).
 
-## 1. The Tab5
+## 1. Keyboards and the beeper, by hand
 
-Why: built (2026-12-02) but not run there. Flash it, boot CP/M Plus 1.4
-from a disk uploaded through the web page, type at its prompt with the
-Tab5 Keyboard and a Bluetooth keyboard, check the picture (720 x 512 in
-the 1280 x 720 panel), the 9256's and 9512's white screen, and the beeper
-on its speaker (CP/M beeps at Ctrl-G: ALT-G). Small.
+Why: the 8512, 9256 and 9512 run on both boards (2026-12-02, typed
+through the console), but no one has typed on a real keyboard yet. On
+the Tab5 its keyboard and a Bluetooth one, on the MaTouch a Bluetooth
+one: CP/M's prompt, the special keys in LocoScript (item 2), the beeper
+(CP/M beeps at Ctrl-G: ALT-G) on both speakers. The Tab5's picture
+(1012 x 720, filtered) and the MaTouch's (720 x 512) by eye. Small.
 
 ## 2. LocoScript
 

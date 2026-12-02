@@ -15,6 +15,7 @@
 #include "freertos/task.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "emu/board.h"
 #include "emu/emu.h"
 #include "pcw.h"
 #include "settings.h"
@@ -56,16 +57,26 @@ static bool start(void)
     return true;
 }
 
-/* 720 x 256, its lines doubled: 720 x 512 one to one, black around it
- * (the PCW's pixels are twice as high as wide)
+/* 720 x 256, the PCW's pixels twice as high as wide. The MaTouch (600
+ * rows): its lines doubled, 720 x 512 one to one, black around it. The
+ * Tab5 (720 rows): the panel's height, 1012 x 720 (view_width's), filtered
+ * (2.8 rows a line; one to one it was too small there, the user's call)
  */
+#if BOARD_LCD_V_RES > 600
+#define PCW_SCALE   EMU_SCALE_SMOOTH
+#else
+#define PCW_SCALE   EMU_SCALE_NEAREST
+#endif
+
 static void screen_mode(emu_screen_t *mode)
 {
     mode->width = PCW_SCREEN_WIDTH;
     mode->height = PCW_SCREEN_HEIGHT;
     mode->hz = PCW_SCREEN_HZ;
+#if BOARD_LCD_V_RES <= 600
     mode->view_w = PCW_SCREEN_WIDTH;
     mode->view_h = PCW_SCREEN_HEIGHT * 2;
+#endif
 }
 
 /* ---- Keyboard ----
@@ -413,8 +424,9 @@ static bool console_command(const char *line)
 static const emu_machine_t machine = {
     .name = "Amstrad PCW",
     .short_name = "PCW",
-    .view_width = 844,                  /* 720 x 512 at 600 lines high (screen_mode() keeps 1:1) */
-    .scale = EMU_SCALE_NEAREST,
+    .view_width = 844,                  /* 720 x 512 at 600 lines high: the Tab5's 1012 x 720 (the
+                                           MaTouch's 1:1, screen_mode()) */
+    .scale = PCW_SCALE,
     .reserve_memory = reserve_memory,
     .storage = storage,
     .start = start,

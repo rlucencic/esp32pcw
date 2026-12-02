@@ -78,7 +78,7 @@ cursor block where JOYCE puts it. No mouse yet.
 
 | Path | What |
 |---|---|
-| `main/main.c` | The PCW as an `emu_machine_t`: memory, start, the picture (720 x 512 one to one), the key map, disks, status, console |
+| `main/main.c` | The PCW as an `emu_machine_t`: memory, start, the picture (the MaTouch 720 x 512 one to one, the Tab5 1012 x 720 filtered), the key map, disks, status, console |
 | `main/settings.c` | NVS `pcw`: the model (its RAM) |
 | `components/pcw/` | The PCW, platform independent (`include/pcw.h`) |
 | `components/pcw/pcw.c` | Paging, the ports, interrupts, the boot, the frame loop, the debugger |
@@ -202,6 +202,14 @@ cursor block where JOYCE puts it. No mouse yet.
   8512, 9256 and 9512 (33 sectors written). The megapack's Spanish
   LocoScript 1.11 on the 8256 to its "Gestión de discos". CP/M Plus 1.4
   on the 8256 as before.
+- The Tab5 (2026-12-02): CP/M Plus 1.4 on the 8512 (`DIR`), the 9256's
+  LocoScript, the 9512's CP/M Plus (`DIR`), all at 50 fps, cores 0 and 1
+  29% and 21%. One to one (720 x 512) the picture was too small there
+  (the user): it fills the panel's height now, 1012 x 720 with the
+  presenter's filtered scaling (`main.c`: `BOARD_LCD_V_RES > 600`), the
+  text readable, a little soft. On this PC the Tab5 needs esptool's
+  watchdog reset after a flash (it stays in download mode). Not checked
+  there: its keyboard, a Bluetooth keyboard, the beeper on its speaker.
 
 ## The repository
 
