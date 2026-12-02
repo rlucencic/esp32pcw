@@ -114,13 +114,6 @@ static uint8_t system_in(int at)
     return (pcw.timer_count & 0x0F) | 0x10 | (pcw.fdc_int ? 0x20 : 0) | (line >= PCW_VISIBLE_LINES ? 0x40 : 0);
 }
 
-/* The printer controller (8256/8512): no error (FCh), and a printer that
- * is ready, has paper and has finished whatever it was told (FDh: bail bar
- * in, finished, the head at the left margin, paper)
- */
-#define PRINTER_OK      0xF8
-#define PRINTER_STATUS  0xC4
-
 void (*pcw_io_trace)(bool out, uint8_t port, uint8_t v);
 
 static uint8_t io_read(uint16_t port, int at);
@@ -148,16 +141,8 @@ static uint8_t PCW_HOT io_read(uint16_t port, int at)
     }
     case 0xF8:
         return system_in(at);
-    case 0xFC:
-        if (pcw.daisy) {
-            return daisy_in(port);
-        }
-        return PRINTER_OK;
-    case 0xFD:
-        if (pcw.daisy) {
-            return daisy_in(port);
-        }
-        return PRINTER_STATUS;
+    case 0xFC: case 0xFD:       /* the printer's controller */
+        return pcw.daisy ? daisy_in(port) : matrix_in(port);
     default:
         return 0xFF;
     }
@@ -225,12 +210,14 @@ static void PCW_HOT io_out(uint16_t port, uint8_t v, int at)
     case 0xF8:
         system_out(v, at);
         break;
-    case 0xFC: case 0xFD:
+    case 0xFC: case 0xFD:       /* the printer's controller */
         if (pcw.daisy) {
             daisy_out(port, v);
             update_int();
+        } else {
+            matrix_out(port, v);
         }
-        break;                  /* the dot-matrix printer: nowhere */
+        break;
     default:
         break;
     }
@@ -302,6 +289,7 @@ void pcw_reset(void)
     sound_beep(false, pcw.frame_t0);
     video_reset();
     daisy_reset();
+    matrix_reset();
     upd765_motor(false);
     upd765_reset();
     input_reset();
@@ -431,6 +419,7 @@ void pcw_get_status(pcw_status_t *s)
     if (pcw.daisy) {
         daisy_status(s);
     }
+    s->matrix_lines = pcw.daisy ? 0 : matrix_lines();
 }
 
 pcw_model_t pcw_model(void)

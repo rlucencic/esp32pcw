@@ -316,6 +316,9 @@ int main(int argc, char **argv)
         if (s.nmis) {
             printf("NMIs (the FDC's): %u\n", s.nmis);
         }
+        if (s.matrix_lines || s.daisy_chars) {
+            printf("printer: %u lines (dot matrix), %u characters (daisy wheel)\n", s.matrix_lines, s.daisy_chars);
+        }
     }
     if (s_pchist) {
         pchist_print();

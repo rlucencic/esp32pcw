@@ -68,7 +68,8 @@ Console commands: the shared ones (`emu/console.h`) and the PCW's
 screen: Start `t 850 532` on the MaTouch (the shared setup screen's).
 
 Input: keys by position (`main.c`): Esc EXIT, ` STOP, Ctrl ALT (CP/M's
-control key), Alt and the Windows keys EXTRA, Caps Lock SHIFT LOCK, F1-F8
+control key), Alt and the Windows keys EXTRA, Caps Lock ENTER (JOYCE's: LocoScript's
+menus take ENTER, not RETURN), Scroll Lock SHIFT LOCK, F1-F8
 f1-f8 (the even ones the same keys shifted), Insert CUT, Home COPY, Page
 Up PASTE, Delete DEL->, End CAN, F9 or Print Screen PTR, F10 or Pause
 STOP, F11 [+], F12 [-], the cursor keys; the numeric keypad onto the PCW's
@@ -86,6 +87,7 @@ cursor block where JOYCE puts it. No mouse yet.
 | `components/pcw/sound.c` | The beeper |
 | `components/pcw/input.c` | The key queue, typing, the keyboard's 16 bytes |
 | `components/pcw/disk.c` | Inserts, flushes, blank disks, CP/M's free space from the format record |
+| `components/pcw/matrix.c` | The dot-matrix printer's controller: the head's place |
 | `components/pcw/daisy.c` | The 9512's daisy-wheel printer controller |
 | `components/pcw/host/` | Host build (see Testing) |
 
@@ -127,8 +129,10 @@ cursor block where JOYCE puts it. No mouse yet.
   - 9256: both 3.5" 80-track two-sided, their track 0 signal only while
     the motor turns (`motor_track0`: the 3" or 3.5" probe), the later
     decoding (`pcw_units`: unit 2 is drive 1, always ready, unit 3 both).
-- **Printer**: the dot-matrix controller (FCh, FDh) answers "no error"
-  and a printer that has finished, has paper and its head at the margin;
+- **Printer**: the dot-matrix controller (`matrix.c`, FCh, FDh) answers
+  "no error" and a printer that has finished and has paper, its head's
+  place followed through the commands (status bit 4: away from the
+  margin);
   the 9512's daisy-wheel one (`daisy.c`, John Elliott's 6.2-6.3: 16-bit
   ports 01FCh/00FCh/00FDh, two-byte commands, 12h initialising, the
   parallel port's status 11h, its interrupts through INT, cleared by
@@ -165,6 +169,17 @@ cursor block where JOYCE puts it. No mouse yet.
   understand the real XBIOS does (an 80-track head writes narrow tracks):
   720 KB disks there take writes (PIP onto a blank one, on the 8512,
   9256 and 9512 alike).
+- **A printer head that never leaves the margin is no printer**:
+  LocoScript's start sends the documented initialisation (00,00 A4,01,
+  then A9,C0 to move the head right and C0,00), and with the status
+  always saying "head at the left margin" its Print document said
+  "Printer absent" (no P or D in Disc management). `matrix.c` keeps
+  the head's place from the commands; LocoScript then prints (into
+  nothing) and offers P=Print document, D=Direct printing.
+- **LocoScript's dialogs take ENTER, not RETURN**: RETURN in Create
+  document went into the name field. ENTER is on the PCW's right-hand
+  block, the PC's keypad Enter; keyboards without a keypad have it on
+  Caps Lock (JOYCE's choice), SHIFT LOCK on Scroll Lock.
 - **The UK keyboard's characters**, each key pressed at CP/M's prompt:
   key 22 is 1/2 and @, key 28 the section sign and <, key 19 # and >,
   shift-6 is ', shift-3 £; `\ ^ | ~` and the backquote have no key of
@@ -202,6 +217,14 @@ cursor block where JOYCE puts it. No mouse yet.
   8512, 9256 and 9512 (33 sectors written). The megapack's Spanish
   LocoScript 1.11 on the 8256 to its "Gestión de discos". CP/M Plus 1.4
   on the 8256 as before.
+- LocoScript 2.03 (English, the megapack's `LOCOS2.DSK`) on the 8512,
+  host (2026-12-02): Disc management, C and ENTER for Create document,
+  text typed with RETURN, EXIT's menu, Finish edit (the document saved,
+  A:'s free space 1k less), P, ENTER through the character set
+  question and About to print: 8 lines printed (nowhere), back to
+  "Printer idle"; f1's Actions menu closed with CAN, the cursor keys
+  in Disc management. LocoScript 3.06's disk is its installer ("PCW
+  system found: 512k memory with two disc drives").
 - The Tab5 (2026-12-02): CP/M Plus 1.4 on the 8512 (`DIR`), the 9256's
   LocoScript, the 9512's CP/M Plus (`DIR`), all at 50 fps, cores 0 and 1
   29% and 21%. One to one (720 x 512) the picture was too small there

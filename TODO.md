@@ -14,13 +14,14 @@ one: CP/M's prompt, the special keys in LocoScript (item 2), the beeper
 
 ## 2. LocoScript
 
-Why: what most PCWs ran. It starts (2026-12-02): the megapack's Spanish
-LocoScript 1.11 on the 8256 and the 9256's LocoScript to their Disc
-management screens. Next its special keys through the map in `main.c`
-(f1-f8, EXIT, CAN, CUT/COPY/PASTE, the cursor keys, [+]/[-], EXTRA, ALT),
-its menus, editing and saving a document, and printing (into nothing,
-also on the 9512's daisy wheel if a 9512 LocoScript turns up). Medium:
-the keys it uses may want the map changed.
+Why: what most PCWs ran. Done (2026-12-02, host): LocoScript 2.03 on the
+8512 creates, edits, saves and prints a document; f1's menu, CAN, EXIT,
+ENTER, the cursor keys in Disc management; 1.11 (Spanish) on the 8256 and
+the 9256's LocoScript start. Left: its block keys (CUT, COPY, PASTE),
+[+]/[-] and the cursor keys in the text, EXTRA's characters, ALT's
+commands; installing LocoScript 3.06 (its installer starts: it wants
+blank discs, a 720 KB blank in B:); a 9512 LocoScript for the daisy wheel
+if one turns up. Then on a real keyboard (item 1). Small to medium.
 
 ## 3. The rest of the drives
 

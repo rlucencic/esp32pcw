@@ -83,7 +83,9 @@ static void screen_mode(emu_screen_t *mode)
  *
  * By position (a UK/US keyboard onto the PCW's), and where a PC has no such
  * key, as JOYCE has it: Esc EXIT, ` STOP, Ctrl ALT (CP/M's control key),
- * Alt and the Windows keys EXTRA, Caps Lock SHIFT LOCK; F1, F3, F5, F7
+ * Alt and the Windows keys EXTRA, Caps Lock ENTER (LocoScript's menus take
+ * ENTER, not RETURN, and keyboards without a keypad have no other), Scroll
+ * Lock SHIFT LOCK; F1, F3, F5, F7
  * f1, f3, f5, f7 and F2, F4, F6, F8 the same keys shifted; Insert CUT,
  * Home COPY, Page Up PASTE, Delete DEL->, End CAN, F9 or Print Screen PTR,
  * F10 or Pause STOP, F11 [+], F12 [-]; the cursor keys; the numeric
@@ -118,12 +120,13 @@ static const uint8_t usage_to_pcw[0x68] = {
     [0x36] = K(39),                 /* , */
     [0x37] = K(31),                 /* . */
     [0x38] = K(30),                 /* / ? */
-    [0x39] = K(PCW_KEY_SHIFT_LOCK), /* Caps Lock */
+    [0x39] = K(PCW_KEY_ENTER),      /* Caps Lock */
     [0x42] = K(PCW_KEY_PTR),        /* F9 */
     [0x43] = K(PCW_KEY_STOP),       /* F10 */
     [0x44] = K(PCW_KEY_PLUS),       /* F11 */
     [0x45] = K(PCW_KEY_MINUS),      /* F12 */
     [0x46] = K(PCW_KEY_PTR),        /* Print Screen */
+    [0x47] = K(PCW_KEY_SHIFT_LOCK), /* Scroll Lock */
     [0x48] = K(PCW_KEY_STOP),       /* Pause */
     [0x49] = K(PCW_KEY_CUT),        /* Insert */
     [0x4A] = K(PCW_KEY_COPY),       /* Home */
@@ -339,8 +342,8 @@ static void status(emu_json_t *j, int section)
             snprintf(text, sizeof(text), "Dot matrix: ready, paper in (printed nowhere)");
         }
         emu_json_row(j, "Printer", text);
-        emu_json_row(j, "Keyboard", "By position; Esc EXIT, ` STOP, Ctrl ALT, Alt EXTRA, F1-F8 f1-f8, "
-                     "Ins CUT, Home COPY, PgUp PASTE, End CAN, F9 PTR, F11 [+], F12 [-]");
+        emu_json_row(j, "Keyboard", "By position; Esc EXIT, Caps Lock ENTER, ` STOP, Ctrl ALT, Alt EXTRA, "
+                     "F1-F8 f1-f8, Ins CUT, Home COPY, PgUp PASTE, End CAN, F9 PTR, F11 [+], F12 [-]");
         return;
     }
     pcw_disk_status_t ds;

@@ -88,6 +88,13 @@ static inline uint8_t *pcw_block(unsigned n)
     return pcw.cfg.ram + (n & pcw.block_mask) * PCW_BLOCK_SIZE;
 }
 
+/* ---- matrix.c: the dot-matrix printer's controller ---- */
+
+void matrix_reset(void);
+uint8_t matrix_in(uint16_t port);       /* FCh, FDh */
+void matrix_out(uint16_t port, uint8_t v);
+uint32_t matrix_lines(void);            /* lines printed */
+
 /* ---- daisy.c: the 9512's daisy-wheel printer controller ---- */
 
 void daisy_reset(void);

@@ -83,6 +83,7 @@ typedef struct {
     uint32_t daisy_commands;    /* commands taken */
     uint32_t daisy_chars;       /* characters it was asked to print */
     bool daisy_ints;            /* its interrupts enabled */
+    uint32_t matrix_lines;      /* the dot-matrix printer: lines printed */
 } pcw_status_t;
 
 /* Set up the machine and cold-reset it. False if something is missing. */

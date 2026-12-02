@@ -16,7 +16,7 @@
 
 <p align="center">
   <b>Work in progress:</b> started in December 2026. CP/M Plus starts on all four models, LocoScript
-  on the 8256 and the 9256, on both boards; editing in LocoScript and games haven't been tried yet.
+  on the 8256, 8512 and 9256 (editing, saving and printing on the 8512); games haven't been tried yet.
 </p>
 
 <p align="center">
@@ -92,7 +92,7 @@ only) and [esp32ami](https://github.com/rlucencic/esp32ami) (Amiga 500,
 
 **Around it**
 - A Bluetooth keyboard, mapped by position, with the PCW's own keys on the
-  PC's: Esc EXIT, Ctrl ALT, Alt EXTRA, F1-F8 f1-f8, Insert/Home/Page Up
+  PC's: Esc EXIT, Caps Lock ENTER, Ctrl ALT, Alt EXTRA, F1-F8 f1-f8, Insert/Home/Page Up
   CUT/COPY/PASTE, End CAN, F11/F12 [+]/[-]; the Tab5 Keyboard on the Tab5
 - Disks on the microSD card (`pcw/`), chosen on the setup screen or the web
   page; uploads, downloads and blank 180 KB and 720 KB disks from the web page, which
