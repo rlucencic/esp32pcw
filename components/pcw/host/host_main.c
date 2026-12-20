@@ -213,7 +213,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: %s <8256|8512|9256|9512> [frames] [out.ppm]\n", argv[0]);
         return 1;
     }
-    static const char *const names[] = { "8256", "8512", "9256", "9512" };
+    static const char *const names[PCW_MODEL_COUNT] = { "8256", "8512", "9256", "9512", "9512+", "pcw10" };
     int model = -1;
     for (int i = 0; i < PCW_MODEL_COUNT; i++) {
         if (strcmp(argv[1], names[i]) == 0) {
@@ -227,7 +227,7 @@ int main(int argc, char **argv)
     int frames = argc > 2 ? atoi(argv[2]) : 500;
     const char *out = argc > 3 ? argv[3] : NULL;
     uint32_t ram = pcw_model_ram_kb(model) * 1024;
-    pcw_config_t cfg = { .model = model, .ram = malloc(ram), .ram_size = ram };
+    pcw_config_t cfg = { .model = model, .ram = malloc(ram), .ram_size = ram, .wide_a = getenv("PCW_WIDE_A") != NULL };
     FILE *wav = getenv("PCW_WAV") ? fopen(getenv("PCW_WAV"), "wb") : NULL;
     if (wav) {
         pcw_audio_enable(true);

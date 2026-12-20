@@ -28,15 +28,18 @@ wheel if one turns up, and testing on a real keyboard (item 1).
 ## 3. The rest of the drives
 
 Why: done (2026-12-02): blank 720 KB disks, writes to them in B: (8512)
-and A: (9000s). Left:
-- A 180 KB disk in the 8512's B: is read-only to CP/M; whether a real
-  XBIOS does that (as I understand) or something of ours: DISCKIT's
-  messages there, or a real 8512's owner.
-- 720 KB boot disks in A: of an 8000 (a Gotek-modified PCW's, the Gotek
-  collection's `Boot (8256).dsk`): an option for an 80-track A:.
-- Formatting with DISCKIT (180 KB and 720 KB), the free space on the web
-  page after it.
-Small to medium.
+and A: (9000s). Done (2026-12-20, host):
+- Confirmed CP/M Plus XBIOS intentionally mounts 40-track (180 KB) CF2
+  discs read-only in an 80-track B: drive (Amstrad `DISCKIT v1.2` only
+  formats CF2 in A: and CF2DD in B:).
+- Wired `wide_a` into `pcw_host` (`PCW_WIDE_A=1`) and `sdlpcw`'s setup
+  screen (`Drive A`: `Standard` / `80-track (Gotek)`), and verified
+  `PCWGotekCollection1.2.zip`'s 720 KB `Boot (8256).dsk` boots cleanly
+  on an 8256 (`XLOGIN v1.01 loaded in 3.5" double track mode`, 139,264
+  of 731,136 bytes free).
+- Verified uPD765A `FORMAT TRACK` + `SCAN EQUAL` formatting end-to-end
+  via LocoScript 3.06's Start-of-Day formatter (40 tracks, 319 sectors
+  written, free space updated cleanly).
 
 ## 4. Games and the rest of the hardware
 
