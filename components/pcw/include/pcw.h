@@ -124,6 +124,11 @@ int pcw_audio_pending(void);
 void pcw_kempston(uint8_t bits);                    /* bits 0..4: R, L, D, U, Fire */
 void pcw_mouse(int dx, int dy, uint8_t buttons);    /* buttons: bit 0 L, 1 R, 2 M */
 
+/* ---- Parallel printer (9512 cmd 0x04 & CPS8256 E4h) and CPS8256 serial (E0h-E1h) ---- */
+void pcw_set_printer(void (*out)(void *ctx, uint8_t byte), void *ctx);
+void pcw_set_serial(void (*tx)(void *ctx, uint8_t byte), void *ctx);
+void pcw_serial_rx(uint8_t byte);
+
 /* ---- Floppy disks: drives 0 (A:) and 1 (B:) ----
  *
  * The uPD765 and its DSK and extended DSK images are esp32emu's

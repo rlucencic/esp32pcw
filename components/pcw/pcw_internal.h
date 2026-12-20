@@ -107,6 +107,7 @@ uint8_t daisy_in(uint16_t port);        /* 00FCh, 01FCh, 00FDh */
 void daisy_out(uint16_t port, uint8_t v);
 bool daisy_int(void);                   /* its interrupt line */
 void daisy_status(pcw_status_t *s);
+void pcw_printer_byte(uint8_t byte);
 
 /* ---- video.c ---- */
 

@@ -39,10 +39,12 @@ Small to medium.
 ## 4. Games and the rest of the hardware
 
 Why: the user's PCW games archive (343 disks). Done (2026-12-20): AMX
-mouse (`A0h-A3h`, wired to `hid_mouse` in `sdlpcw`) and Kempston joystick
-(`9Fh`, `pcw_kempston()`). Left: a sample of the games archive on the
-host/board, printer output to a file, the 9512's parallel port, and the
-CPS8256 serial port.
+mouse (`A0h-A3h`, wired to `hid_mouse` in `sdlpcw`), Kempston joystick
+(`9Fh`, `pcw_kempston()`), 9512/9512+ parallel port output (`daisy.c` cmd
+`0x04`), CPS8256 serial/parallel interface (`E0h-E7h`, `pcw_set_serial()` /
+`pcw_serial_rx()` / `pcw_set_printer()`), and printer-to-file capture in
+`sdlpcw` (`PCW_PRINTER=<path>`, verified end-to-end with a 9512+ boot disk).
+Left: a sample of the games archive on the host/board.
 
 ## 5. The 9512+ and the PCW10
 

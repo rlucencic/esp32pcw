@@ -64,6 +64,9 @@ static void run(uint8_t cmd, uint8_t data)
         case 0x2:
             reply(PAR_STATUS);
             break;
+        case 0x4:
+            pcw_printer_byte(data);
+            break;
         case 0x6: case 0xA: case 0xB:
             reply(0);
             break;

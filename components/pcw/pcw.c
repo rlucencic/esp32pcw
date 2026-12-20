@@ -13,6 +13,15 @@
 
 pcw_t pcw;
 
+static void (*s_printer_out)(void *ctx, uint8_t byte);
+static void *s_printer_ctx;
+static void (*s_serial_tx)(void *ctx, uint8_t byte);
+static void *s_serial_ctx;
+static uint8_t s_ser_rx[64];
+static uint8_t s_ser_rx_rd, s_ser_rx_n;
+static uint8_t s_dart_reg[2];
+static uint8_t s_cps_baud[2];
+
 /* ---- Memory ----
  *
  * Ports F0-F3 choose the block at 0000h, 4000h, 8000h, C000h. Bit 7 set:
@@ -159,6 +168,33 @@ static uint8_t PCW_HOT io_read(uint16_t port, int at)
                                    ((pcw.mouse_buttons & 2) ? 4u : 0u)));
     case 0xA3:                  /* AMX mouse control */
         return 0xFF;
+    case 0xE0:                  /* CPS8256 Z80 DART Ch A data */
+        if (s_ser_rx_n) {
+            uint8_t b = s_ser_rx[s_ser_rx_rd];
+            s_ser_rx_rd = (s_ser_rx_rd + 1) & 63;
+            s_ser_rx_n--;
+            return b;
+        }
+        return 0x00;
+    case 0xE1: {                /* CPS8256 Z80 DART Ch A ctrl/status */
+        uint8_t reg = s_dart_reg[0] & 7;
+        s_dart_reg[0] = 0;
+        if (reg == 0) {
+            return (uint8_t)(0x2C | (s_ser_rx_n ? 0x01 : 0)); /* CTS | TX empty | DCD | RX avail */
+        }
+        return reg == 1 ? 0x01 : 0x00;  /* RR1: all sent */
+    }
+    case 0xE2:                  /* CPS8256 Z80 DART Ch B data */
+        return 0x00;
+    case 0xE3: {                /* CPS8256 Z80 DART Ch B ctrl/status */
+        uint8_t reg = s_dart_reg[1] & 7;
+        s_dart_reg[1] = 0;
+        return reg == 0 ? 0x2C : reg == 1 ? 0x01 : 0x00;
+    }
+    case 0xE5:                  /* CPS8256 Centronics parallel status: SELECT high, BUSY/PE low */
+        return 0x10;
+    case 0xE6: case 0xE7:       /* CPS8256 baud / CTC */
+        return s_cps_baud[port & 1];
     case 0xF4: {
         uint8_t v = system_in(at);
         pcw.timer_count = 0;
@@ -214,6 +250,33 @@ static void PCW_HOT io_out(uint16_t port, uint8_t v, int at)
     switch (port & 0xFF) {
     case 0x01:
         upd765_write(v);
+        break;
+    case 0xE0:                  /* CPS8256 Z80 DART Ch A TX data */
+        if (s_serial_tx) {
+            s_serial_tx(s_serial_ctx, v);
+        }
+        break;
+    case 0xE1:                  /* CPS8256 Z80 DART Ch A ctrl */
+        if (s_dart_reg[0] == 0) {
+            s_dart_reg[0] = v & 7;
+        } else {
+            s_dart_reg[0] = 0;
+        }
+        break;
+    case 0xE2:                  /* CPS8256 Z80 DART Ch B data */
+        break;
+    case 0xE3:                  /* CPS8256 Z80 DART Ch B ctrl */
+        if (s_dart_reg[1] == 0) {
+            s_dart_reg[1] = v & 7;
+        } else {
+            s_dart_reg[1] = 0;
+        }
+        break;
+    case 0xE4:                  /* CPS8256 Centronics parallel data */
+        pcw_printer_byte(v);
+        break;
+    case 0xE6: case 0xE7:       /* CPS8256 baud / CTC */
+        s_cps_baud[port & 1] = v;
         break;
     case 0xF0: case 0xF1: case 0xF2: case 0xF3:
         pcw.page[port & 3] = v;
@@ -463,4 +526,31 @@ void pcw_mouse(int dx, int dy, uint8_t buttons)
     pcw.mouse_dx += dx;
     pcw.mouse_dy += dy;
     pcw.mouse_buttons = buttons;
+}
+
+void pcw_set_printer(void (*out)(void *ctx, uint8_t byte), void *ctx)
+{
+    s_printer_out = out;
+    s_printer_ctx = ctx;
+}
+
+void pcw_printer_byte(uint8_t byte)
+{
+    if (s_printer_out) {
+        s_printer_out(s_printer_ctx, byte);
+    }
+}
+
+void pcw_set_serial(void (*tx)(void *ctx, uint8_t byte), void *ctx)
+{
+    s_serial_tx = tx;
+    s_serial_ctx = ctx;
+}
+
+void pcw_serial_rx(uint8_t byte)
+{
+    if (s_ser_rx_n < 64) {
+        s_ser_rx[(s_ser_rx_rd + s_ser_rx_n) & 63] = byte;
+        s_ser_rx_n++;
+    }
 }
