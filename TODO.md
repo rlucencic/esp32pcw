@@ -17,11 +17,13 @@ one: CP/M's prompt, the special keys in LocoScript (item 2), the beeper
 Why: what most PCWs ran. Done (2026-12-02, host): LocoScript 2.03 on the
 8512 creates, edits, saves and prints a document; f1's menu, CAN, EXIT,
 ENTER, the cursor keys in Disc management; 1.11 (Spanish) on the 8256 and
-the 9256's LocoScript start. Left: its block keys (CUT, COPY, PASTE),
-[+]/[-] and the cursor keys in the text, EXTRA's characters, ALT's
-commands; installing LocoScript 3.06 (its installer starts: it wants
-blank discs, a 720 KB blank in B:); a 9512 LocoScript for the daisy wheel
-if one turns up. Then on a real keyboard (item 1). Small to medium.
+the 9256's LocoScript start. Done (2026-12-20, host): implemented uPD765A
+SCAN commands (`0x11`/`0x19`/`0x1D` in `esp32emu/components/upd765/upd765.c`),
+unblocking LocoScript 3.06's track-format verification; completed a full
+LocoScript 3.06 Start-of-Day install onto a blank 180 KB disc, booted it on
+the 8512, created documents, and verified `[+]`/`[-]` style menus, cursor
+keys, and `COPY` block selection. Left: a 9512 LocoScript for the daisy
+wheel if one turns up, and testing on a real keyboard (item 1).
 
 ## 3. The rest of the drives
 
@@ -44,7 +46,9 @@ mouse (`A0h-A3h`, wired to `hid_mouse` in `sdlpcw`), Kempston joystick
 `0x04`), CPS8256 serial/parallel interface (`E0h-E7h`, `pcw_set_serial()` /
 `pcw_serial_rx()` / `pcw_set_printer()`), and printer-to-file capture in
 `sdlpcw` (`PCW_PRINTER=<path>`, verified end-to-end with a 9512+ boot disk).
-Left: a sample of the games archive on the host/board.
+Left: a wider sample on the board (2026-12-20, host: sampled 5 titles from
+the 343-disk archive on `pcw_host 8512` — `2048`, `Abadia Del Crimen`,
+`Batman`, `Bounder`, `3D Clock Chess` — all booted cleanly).
 
 ## 5. The 9512+ and the PCW10
 
