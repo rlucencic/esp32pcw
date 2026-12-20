@@ -75,6 +75,11 @@ typedef struct {
     bool beep;
     bool waiting;               /* for a boot disk in A: */
     bool reset_pending;
+
+    /* Kempston joystick (9Fh) and AMX mouse (A0h-A3h) */
+    uint8_t kempston;
+    int mouse_dx, mouse_dy;
+    uint8_t mouse_buttons;
 } pcw_t;
 
 extern pcw_t pcw;

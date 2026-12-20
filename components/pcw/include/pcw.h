@@ -31,13 +31,15 @@ typedef enum {
     PCW_MODEL_8512,             /* 512 KB, B: 3" 720 KB too */
     PCW_MODEL_9256,             /* 256 KB, 3.5" 720 KB drives, the later floppy wiring, a white screen */
     PCW_MODEL_9512,             /* 512 KB, 3" 720 KB drives, the daisy-wheel printer, a white screen */
+    PCW_MODEL_9512P,            /* 512 KB, 3.5" 720 KB drives (9256 wiring), daisy-wheel printer, white screen */
+    PCW_MODEL_PCW10,            /* 512 KB, 3.5" 720 KB drives (9256 wiring), dot-matrix printer, white screen */
     PCW_MODEL_COUNT
 } pcw_model_t;
 
 /* The model's RAM in KB */
 static inline uint32_t pcw_model_ram_kb(pcw_model_t m)
 {
-    return m == PCW_MODEL_8512 || m == PCW_MODEL_9512 ? 512 : 256;
+    return m == PCW_MODEL_8256 || m == PCW_MODEL_9256 ? 256 : 512;
 }
 
 /* The screen: 720 x 256, each pixel twice as high as wide (the board
@@ -60,6 +62,7 @@ typedef struct {
     pcw_model_t model;
     uint8_t *ram;               /* ram_size bytes */
     uint32_t ram_size;          /* 256 or 512 KB */
+    bool wide_a;                /* 80-track A: on an 8256/8512 (Gotek-modified) */
 } pcw_config_t;
 
 typedef struct {
@@ -116,6 +119,10 @@ uint32_t pcw_screen_signature(void);
 void pcw_audio_enable(bool enable);
 int pcw_audio_render(int16_t *dst, int frames);
 int pcw_audio_pending(void);
+
+/* ---- Kempston joystick (port 9Fh) and AMX mouse (ports A0h-A3h) ---- */
+void pcw_kempston(uint8_t bits);                    /* bits 0..4: R, L, D, U, Fire */
+void pcw_mouse(int dx, int dy, uint8_t buttons);    /* buttons: bit 0 L, 1 R, 2 M */
 
 /* ---- Floppy disks: drives 0 (A:) and 1 (B:) ----
  *

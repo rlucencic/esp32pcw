@@ -38,17 +38,16 @@ Small to medium.
 
 ## 4. Games and the rest of the hardware
 
-Why: the user's PCW games archive (343 disks). A sample on the host for
-pictures and hangs, then on the board: the keyboard joysticks (bytes
-13-15), flyback-timed code, the beeper. Then, as titles want them: the
-AMX mouse (A0h-A3h) and Kempston joystick (9Fh), the printer's output to
-a file (both controllers), the 9512's parallel port, the CPS8256 serial
-port. Large, open-ended.
+Why: the user's PCW games archive (343 disks). Done (2026-12-20): AMX
+mouse (`A0h-A3h`, wired to `hid_mouse` in `sdlpcw`) and Kempston joystick
+(`9Fh`, `pcw_kempston()`). Left: a sample of the games archive on the
+host/board, printer output to a file, the 9512's parallel port, and the
+CPS8256 serial port.
 
 ## 5. The 9512+ and the PCW10
 
-Why: the last 8-bit PCWs: the 9512+ a 9512 with a 3.5" drive and the
-9256's floppy wiring (its own boot program: John Elliott's 9512 dump disk
-works on it), the PCW10 a 9256 with 512 KB and a parallel port. Mostly
-combinations of what's there; the Gotek collection's `Boot 9512+ and
-10.dsk` to boot. Small.
+Done (2026-12-20): added `PCW_MODEL_9512P` (512 KB, 3.5" 720 KB drives
+with 9256 wiring, daisy-wheel printer, white screen) and `PCW_MODEL_PCW10`
+(512 KB, 3.5" 720 KB drives with 9256 wiring, dot-matrix printer, white
+screen) plus `pcw_config_t.wide_a` for 80-track A: on 8000s, wired into
+`sdlpcw`'s Model choices.

@@ -137,6 +137,28 @@ static uint8_t PCW_HOT io_read(uint16_t port, int at)
         return upd765_status();
     case 0x01:
         return upd765_read();
+    case 0x9F:                  /* Kempston joystick (active high: R, L, D, U, Fire) */
+        return pcw.kempston & 0x1F;
+    case 0xA0: {                /* AMX mouse X counter (signed delta, cleared on read) */
+        int d = pcw.mouse_dx;
+        if (d > 127) d = 127;
+        if (d < -128) d = -128;
+        pcw.mouse_dx -= d;
+        return (uint8_t)(int8_t)d;
+    }
+    case 0xA1: {                /* AMX mouse Y counter (signed delta, cleared on read) */
+        int d = pcw.mouse_dy;
+        if (d > 127) d = 127;
+        if (d < -128) d = -128;
+        pcw.mouse_dy -= d;
+        return (uint8_t)(int8_t)d;
+    }
+    case 0xA2:                  /* AMX mouse buttons (active low: bit 0 L, 1 M, 2 R) */
+        return (uint8_t)(0xFFu & ~(((pcw.mouse_buttons & 1) ? 1u : 0u) |
+                                   ((pcw.mouse_buttons & 4) ? 2u : 0u) |
+                                   ((pcw.mouse_buttons & 2) ? 4u : 0u)));
+    case 0xA3:                  /* AMX mouse control */
+        return 0xFF;
     case 0xF4: {
         uint8_t v = system_in(at);
         pcw.timer_count = 0;
@@ -342,25 +364,26 @@ bool pcw_init(const pcw_config_t *config)
     static const z80_bus_t bus = { .in = io_in, .out = io_out, .int_ack = int_ack };
     z80_set_bus(&bus);
     pcw_model_t m = config->model;
-    bool nines = m == PCW_MODEL_9256 || m == PCW_MODEL_9512;
-    pcw.daisy = m == PCW_MODEL_9512;
+    bool nines = m >= PCW_MODEL_9256;
+    bool d35 = m == PCW_MODEL_9256 || m == PCW_MODEL_9512P || m == PCW_MODEL_PCW10;
+    pcw.daisy = m == PCW_MODEL_9512 || m == PCW_MODEL_9512P;
     pcw.white = nines;
     pcw.boot_sum = pcw.daisy ? 0x01 : 0xFF;
     /* The drives: on the 8256 and 8512 A: is a 3" 40-track, single-sided
-     * one, B: the 8512's 80-track, two-sided CF2DD (CP/M's XBIOS takes it
-     * so on the 8256 too); on the 9512 both are 80-track, two-sided 3"
-     * ones, on the 9256 3.5" ones (their track 0 signal only while the
-     * motor turns) with the later unit decoding. Ready only while the
-     * motor turns (on every PCW).
+     * one (unless wide_a is set for a Gotek-modified 8000), B: the 8512's
+     * 80-track, two-sided CF2DD; on the 9512 both are 80-track, two-sided
+     * 3" ones, on the 9256 / 9512+ / PCW10 3.5" ones (their track 0 signal
+     * only while the motor turns) with the later unit decoding. Ready only
+     * while the motor turns (on every PCW).
      */
     static upd765_wiring_t wiring;
     wiring = (upd765_wiring_t){
         .irq = fdc_irq,
         .exec_int = true,
-        .wide_drives = nines ? 0x03 : 0x02,
+        .wide_drives = (nines || config->wide_a) ? 0x03 : 0x02,
         .ready_motor = true,
-        .motor_track0 = m == PCW_MODEL_9256 ? 0x03 : 0,
-        .pcw_units = m == PCW_MODEL_9256,
+        .motor_track0 = d35 ? 0x03 : 0,
+        .pcw_units = d35,
     };
     upd765_wire(&wiring);
     upd765_set_creator("esp32pcw");
@@ -428,4 +451,16 @@ void pcw_get_status(pcw_status_t *s)
 pcw_model_t pcw_model(void)
 {
     return pcw.cfg.model;
+}
+
+void pcw_kempston(uint8_t bits)
+{
+    pcw.kempston = bits & 0x1F;
+}
+
+void pcw_mouse(int dx, int dy, uint8_t buttons)
+{
+    pcw.mouse_dx += dx;
+    pcw.mouse_dy += dy;
+    pcw.mouse_buttons = buttons;
 }
